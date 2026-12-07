@@ -19,6 +19,7 @@ import org.bouncycastle.crypto.util.PublicKeyFactory;
 import org.bouncycastle.jcajce.MLDSAProxyPrivateKey;
 import org.bouncycastle.jcajce.interfaces.MLDSAPublicKey;
 import org.bouncycastle.jcajce.provider.asymmetric.util.BaseDeterministicOrRandomSignature;
+import org.bouncycastle.jcajce.provider.util.SecurityExceptions;
 import org.bouncycastle.jcajce.spec.MLDSAParameterSpec;
 
 /**
@@ -95,6 +96,12 @@ public class SignatureSpi
         throws InvalidKeyException
     {
         this.appRandom = random;
+        if (!(privateKey instanceof MLDSAProxyPrivateKey && this instanceof MLDSACalcMu))
+        {
+            // a key from another provider, such as the JDK's own, is converted from its PKCS#8 encoding.
+            privateKey = Utils.toBCPrivateKey(privateKey);
+        }
+
         if (privateKey instanceof BCMLDSAPrivateKey)
         {
             BCMLDSAPrivateKey key = (BCMLDSAPrivateKey)privateKey;
@@ -110,7 +117,7 @@ public class SignatureSpi
                 }
             }
         }
-        else if (privateKey instanceof MLDSAProxyPrivateKey && this instanceof MLDSACalcMu)
+        else
         {
             MLDSAProxyPrivateKey pKey = (MLDSAProxyPrivateKey)privateKey;
             MLDSAPublicKey key = pKey.getPublicKey();
@@ -133,10 +140,6 @@ public class SignatureSpi
                 }
             }
         }
-        else
-        {
-            throw new InvalidKeyException("unknown private key passed to ML-DSA");
-        }
     }
 
     protected void updateEngine(byte b)
@@ -154,6 +157,7 @@ public class SignatureSpi
     protected byte[] engineSign()
         throws SignatureException
     {
+        checkInitialised();
         try
         {
             return signer.generateSignature();
@@ -167,6 +171,7 @@ public class SignatureSpi
     protected boolean engineVerify(byte[] sigBytes)
         throws SignatureException
     {
+        checkInitialised();
         return signer.verifySignature(sigBytes);
     }
 
@@ -237,6 +242,7 @@ public class SignatureSpi
         protected byte[] engineSign()
             throws SignatureException
         {
+            checkInitialised();
             try
             {
                 byte[] mu = bOut.toByteArray();
@@ -258,6 +264,7 @@ public class SignatureSpi
         protected boolean engineVerify(byte[] sigBytes)
             throws SignatureException
         {
+            checkInitialised();
             byte[] mu = bOut.toByteArray();
 
             bOut.reset();
@@ -273,6 +280,12 @@ public class SignatureSpi
         }
     }
 
+    /**
+     * The ML-DSA-CALCULATE-MU service. Signing returns the 64 byte mu of the key, the context and the
+     * data passed to update(), for an external signer to sign through ML-DSA-EXTERNAL-MU. Verifying takes
+     * such a mu in place of a signature and reports whether it is the mu of the data passed to update()
+     * under the key and context, which is exactly what the signing side of the service returns for them.
+     */
     public static class MLDSACalcMu
         extends SignatureSpi
     {
@@ -284,6 +297,7 @@ public class SignatureSpi
         protected byte[] engineSign()
             throws SignatureException
         {
+            checkInitialised();
             try
             {
                 return signer.generateMu();
@@ -297,7 +311,15 @@ public class SignatureSpi
         protected boolean engineVerify(byte[] sigBytes)
             throws SignatureException
         {
-            return signer.verifyMu(sigBytes);
+            checkInitialised();
+            try
+            {
+                return signer.verifyMu(sigBytes);
+            }
+            catch (DataLengthException e)
+            {
+                throw SecurityExceptions.signatureException(e.getMessage(), e);
+            }
         }
     }
 }

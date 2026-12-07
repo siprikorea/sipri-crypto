@@ -1,5 +1,6 @@
 package org.bouncycastle.crypto.signers.mldsa;
 
+import org.bouncycastle.crypto.CryptoServicePurpose;
 import org.bouncycastle.crypto.digests.SHAKEDigest;
 
 abstract class Symmetric
@@ -22,6 +23,11 @@ abstract class Symmetric
 
     abstract void stream256squeezeBlocks(byte[] output, int offset, int size);
 
+    /**
+     * Clear the state of the 256 stream, which {@link #stream256init} seeds with a secret.
+     */
+    abstract void stream256reset();
+
     static class ShakeSymmetric
         extends Symmetric
     {
@@ -31,8 +37,8 @@ abstract class Symmetric
         ShakeSymmetric()
         {
             super(168, 136);
-            digest128 = new SHAKEDigest(128);
-            digest256 = new SHAKEDigest(256);
+            digest128 = new SHAKEDigest(128, CryptoServicePurpose.INTERNAL);
+            digest256 = new SHAKEDigest(256, CryptoServicePurpose.INTERNAL);
         }
 
         private void streamInit(SHAKEDigest digest, byte[] seed, short nonce)
@@ -75,6 +81,12 @@ abstract class Symmetric
         void stream256squeezeBlocks(byte[] output, int offset, int size)
         {
             digest256.doOutput(output, offset, size);
+        }
+
+        @Override
+        void stream256reset()
+        {
+            digest256.reset();
         }
     }
 }

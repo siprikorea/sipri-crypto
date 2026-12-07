@@ -14,6 +14,7 @@ import org.bouncycastle.util.Integers;
  * XMSS^MT Parameters.
  */
 public final class XMSSMTParameters
+    implements PQCParameters
 {
     private static final Map<Integer, XMSSMTParameters> paramsLookupTable;
 
@@ -143,6 +144,53 @@ public final class XMSSMTParameters
          */
     }
 
+    /**
+     * The same parameter set over a per-layer parameter set that is, or is not, legacy, for
+     * {@link #withLegacy}.
+     */
+    private XMSSMTParameters(XMSSMTParameters params, XMSSParameters xmssParams)
+    {
+        this.parameterSetOID = params.parameterSetOID;
+        this.xmssParams = xmssParams;
+        this.height = params.height;
+        this.layers = params.layers;
+    }
+
+    /**
+     * This parameter set as a stored key was generated under it; the XMSS^MT counterpart of
+     * {@link XMSSParameters#withLegacy(boolean)}, and package private for the reason given there.
+     */
+    XMSSMTParameters withLegacy(boolean legacy)
+    {
+        XMSSParameters xmss = xmssParams.withLegacy(legacy);
+
+        return (xmss == xmssParams) ? this : new XMSSMTParameters(this, xmss);
+    }
+
+    /**
+     * Whether these are the parameters of a key BC 1.87 and earlier generated, which derives its WOTS+
+     * private keys differently from SP 800-208 sec. 6.2. See
+     * {@link XMSSParameters#hasLegacyKeyDerivation()}, which this answers for every layer.
+     *
+     * @return true if these are the parameters of a key BC 1.87 and earlier generated.
+     */
+    public boolean hasLegacyKeyDerivation()
+    {
+        return xmssParams.hasLegacyKeyDerivation();
+    }
+
+    /**
+     * Whether this is an SP 800-208 n = 24 parameter set as BC 1.87 and earlier implemented it, with the
+     * toByte(x, 24) keyed hash prefix rather than SP 800-208's toByte(x, 4). See
+     * {@link XMSSParameters#hasLegacyHashPrefix()}, which this answers for every layer.
+     *
+     * @return true if this parameter set hashes with the legacy n = 24 prefix.
+     */
+    public boolean hasLegacyHashPrefix()
+    {
+        return xmssParams.hasLegacyHashPrefix();
+    }
+
     private static int xmssTreeHeight(int height, int layers)
         throws IllegalArgumentException
     {
@@ -214,6 +262,24 @@ public final class XMSSMTParameters
     public int getTreeDigestSize()
     {
         return xmssParams.getTreeDigestSize();
+    }
+
+    /**
+     * Return the NIST security category of this parameter set, as for
+     * {@link XMSSParameters#getSecurityCategory()}.
+     */
+    public int getSecurityCategory()
+    {
+        return xmssParams.getSecurityCategory();
+    }
+
+    /**
+     * Return the classical security strength of this parameter set, as for
+     * {@link XMSSParameters#getClassicalSecurityStrength()}.
+     */
+    public int getClassicalSecurityStrength()
+    {
+        return xmssParams.getClassicalSecurityStrength();
     }
 
     /**

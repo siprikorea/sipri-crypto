@@ -325,14 +325,14 @@ public class DefaultSignatureAlgorithmIdentifierFinder
         addAlgorithm("SHA3-512WITHPICNIC", BCObjectIdentifiers.picnic_with_sha3_512);
         addAlgorithm("SHAKE256WITHPICNIC", BCObjectIdentifiers.picnic_with_shake256);
 
-        addAlgorithm("MAYO-1", BCObjectIdentifiers.mayo1);
-        addAlgorithm("MAYO-2", BCObjectIdentifiers.mayo_2);
-        addAlgorithm("MAYO-3", BCObjectIdentifiers.mayo_3);
-        addAlgorithm("MAYO-5", BCObjectIdentifiers.mayo_5);
-        addAlgorithm("MAYO_1", BCObjectIdentifiers.mayo1);
-        addAlgorithm("MAYO_2", BCObjectIdentifiers.mayo_2);
-        addAlgorithm("MAYO_3", BCObjectIdentifiers.mayo_3);
-        addAlgorithm("MAYO_5", BCObjectIdentifiers.mayo_5);
+        addAlgorithm("MAYO-1", BCObjectIdentifiers.mayo_1_r3);
+        addAlgorithm("MAYO-2", BCObjectIdentifiers.mayo_2_r3);
+        addAlgorithm("MAYO-3", BCObjectIdentifiers.mayo_3_r3);
+        addAlgorithm("MAYO-5", BCObjectIdentifiers.mayo_5_r3);
+        addAlgorithm("MAYO_1", BCObjectIdentifiers.mayo_1_r3);
+        addAlgorithm("MAYO_2", BCObjectIdentifiers.mayo_2_r3);
+        addAlgorithm("MAYO_3", BCObjectIdentifiers.mayo_3_r3);
+        addAlgorithm("MAYO_5", BCObjectIdentifiers.mayo_5_r3);
 
         addAlgorithm("MLDSA44-RSA2048-PSS-SHA256", IANAObjectIdentifiers.id_MLDSA44_RSA2048_PSS_SHA256);
         addAlgorithm("MLDSA44-RSA2048-PKCS15-SHA256", IANAObjectIdentifiers.id_MLDSA44_RSA2048_PKCS15_SHA256);
@@ -546,24 +546,6 @@ public class DefaultSignatureAlgorithmIdentifierFinder
         noParams.add(X509ObjectIdentifiers.id_ecdsa_with_shake256);
 
         //
-        // Composite - Draft 13
-        //
-        noParams.add(MiscObjectIdentifiers.id_HashMLDSA44_RSA2048_PSS_SHA256);
-        noParams.add(MiscObjectIdentifiers.id_HashMLDSA44_RSA2048_PKCS15_SHA256);
-        noParams.add(MiscObjectIdentifiers.id_HashMLDSA44_Ed25519_SHA512);
-        noParams.add(MiscObjectIdentifiers.id_HashMLDSA44_ECDSA_P256_SHA256);
-        noParams.add(MiscObjectIdentifiers.id_HashMLDSA65_RSA3072_PSS_SHA512);
-        noParams.add(MiscObjectIdentifiers.id_HashMLDSA65_RSA3072_PKCS15_SHA512);
-        noParams.add(MiscObjectIdentifiers.id_HashMLDSA65_RSA4096_PSS_SHA512);
-        noParams.add(MiscObjectIdentifiers.id_HashMLDSA65_RSA4096_PKCS15_SHA512);
-        noParams.add(MiscObjectIdentifiers.id_HashMLDSA65_ECDSA_P384_SHA512);
-        noParams.add(MiscObjectIdentifiers.id_HashMLDSA65_ECDSA_brainpoolP256r1_SHA512);
-        noParams.add(MiscObjectIdentifiers.id_HashMLDSA65_Ed25519_SHA512);
-        noParams.add(MiscObjectIdentifiers.id_HashMLDSA87_ECDSA_P384_SHA512);
-        noParams.add(MiscObjectIdentifiers.id_HashMLDSA87_ECDSA_brainpoolP384r1_SHA512);
-        noParams.add(MiscObjectIdentifiers.id_HashMLDSA87_Ed448_SHA512);
-
-        //
         // ML-DSA Composite version 7
         //
         noParams.add(IANAObjectIdentifiers.id_MLDSA44_RSA2048_PSS_SHA256);
@@ -587,10 +569,10 @@ public class DefaultSignatureAlgorithmIdentifierFinder
 
         // Mayo - experimental
         //
-        noParams.add(BCObjectIdentifiers.mayo_1);
-        noParams.add(BCObjectIdentifiers.mayo_2);
-        noParams.add(BCObjectIdentifiers.mayo_3);
-        noParams.add(BCObjectIdentifiers.mayo_5);
+        noParams.add(BCObjectIdentifiers.mayo_1_r3);
+        noParams.add(BCObjectIdentifiers.mayo_2_r3);
+        noParams.add(BCObjectIdentifiers.mayo_3_r3);
+        noParams.add(BCObjectIdentifiers.mayo_5_r3);
 
         //
         // explicit params

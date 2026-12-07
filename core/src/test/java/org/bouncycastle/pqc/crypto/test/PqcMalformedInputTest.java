@@ -56,14 +56,14 @@ import org.bouncycastle.pqc.crypto.sqisign.SQIsignParameters;
 import org.bouncycastle.pqc.crypto.sqisign.SQIsignPrivateKeyParameters;
 import org.bouncycastle.pqc.crypto.sqisign.SQIsignPublicKeyParameters;
 import org.bouncycastle.pqc.crypto.sqisign.SQIsignSigner;
-import org.bouncycastle.pqc.crypto.xmss.XMSSKeyGenerationParameters;
-import org.bouncycastle.pqc.crypto.xmss.XMSSKeyPairGenerator;
-import org.bouncycastle.pqc.crypto.xmss.XMSSMTKeyGenerationParameters;
-import org.bouncycastle.pqc.crypto.xmss.XMSSMTKeyPairGenerator;
-import org.bouncycastle.pqc.crypto.xmss.XMSSMTParameters;
-import org.bouncycastle.pqc.crypto.xmss.XMSSMTSigner;
-import org.bouncycastle.pqc.crypto.xmss.XMSSParameters;
-import org.bouncycastle.pqc.crypto.xmss.XMSSSigner;
+import org.bouncycastle.crypto.params.XMSSKeyGenerationParameters;
+import org.bouncycastle.crypto.generators.XMSSKeyPairGenerator;
+import org.bouncycastle.crypto.params.XMSSMTKeyGenerationParameters;
+import org.bouncycastle.crypto.generators.XMSSMTKeyPairGenerator;
+import org.bouncycastle.crypto.params.XMSSMTParameters;
+import org.bouncycastle.crypto.signers.XMSSMTSigner;
+import org.bouncycastle.crypto.params.XMSSParameters;
+import org.bouncycastle.crypto.signers.XMSSSigner;
 import org.bouncycastle.pqc.crypto.xwing.XWingPublicKeyParameters;
 
 /**
@@ -101,7 +101,7 @@ public class PqcMalformedInputTest
         assertFalse(mayo.verifySignature(MESSAGE, new byte[1]));
 
         // SNOVA (fixed-size signature).
-        SnovaParameters snovaParams = SnovaParameters.SNOVA_24_5_4_SSK;
+        SnovaParameters snovaParams = SnovaParameters.SNOVA_I_S;
         SnovaSigner snova = new SnovaSigner();
         snova.init(false, new SnovaPublicKeyParameters(snovaParams, new byte[snovaParams.getPublicKeyLength()]));
         assertFalse(snova.verifySignature(MESSAGE, new byte[0]));
@@ -135,8 +135,10 @@ public class PqcMalformedInputTest
         AsymmetricCipherKeyPair xmssKp = xmssGen.generateKeyPair();
         XMSSSigner xmss = new XMSSSigner();
         xmss.init(false, xmssKp.getPublic());
-        assertFalse(xmss.verifySignature(MESSAGE, new byte[0]));
-        assertFalse(xmss.verifySignature(MESSAGE, new byte[1]));
+        xmss.update(MESSAGE, 0, MESSAGE.length);
+        assertFalse(xmss.verifySignature(new byte[0]));
+        xmss.update(MESSAGE, 0, MESSAGE.length);
+        assertFalse(xmss.verifySignature(new byte[1]));
 
         // XMSS^MT (stateful).
         XMSSMTKeyPairGenerator xmssmtGen = new XMSSMTKeyPairGenerator();
@@ -144,8 +146,10 @@ public class PqcMalformedInputTest
         AsymmetricCipherKeyPair xmssmtKp = xmssmtGen.generateKeyPair();
         XMSSMTSigner xmssmt = new XMSSMTSigner();
         xmssmt.init(false, xmssmtKp.getPublic());
-        assertFalse(xmssmt.verifySignature(MESSAGE, new byte[0]));
-        assertFalse(xmssmt.verifySignature(MESSAGE, new byte[1]));
+        xmssmt.update(MESSAGE, 0, MESSAGE.length);
+        assertFalse(xmssmt.verifySignature(new byte[0]));
+        xmssmt.update(MESSAGE, 0, MESSAGE.length);
+        assertFalse(xmssmt.verifySignature(new byte[1]));
 
         // LMS (stateful, variable structure decode).
         LMSKeyPairGenerator lmsGen = new LMSKeyPairGenerator();
@@ -201,7 +205,7 @@ public class PqcMalformedInputTest
         {
             public void run()
             {
-                new SnovaPublicKeyParameters(SnovaParameters.SNOVA_24_5_4_SSK, tooShort);
+                new SnovaPublicKeyParameters(SnovaParameters.SNOVA_I_S, tooShort);
             }
         });
         expectInvalidLength("QR-UOV", new Runnable()
@@ -323,25 +327,18 @@ public class PqcMalformedInputTest
                 new MayoPrivateKeyParameters(MayoParameters.mayo1, tooShort);
             }
         });
-        expectInvalidLength("SNOVA (seed form)", new Runnable()
+        expectInvalidLength("SNOVA", new Runnable()
         {
             public void run()
             {
-                new SnovaPrivateKeyParameters(SnovaParameters.SNOVA_24_5_4_SSK, tooShort);
+                new SnovaPrivateKeyParameters(SnovaParameters.SNOVA_I_S, tooShort);
             }
         });
-        expectInvalidLength("SNOVA (expanded form)", new Runnable()
+        expectInvalidLength("SNOVA (too long)", new Runnable()
         {
             public void run()
             {
-                new SnovaPrivateKeyParameters(SnovaParameters.SNOVA_24_5_4_ESK, tooShort);
-            }
-        });
-        expectInvalidLength("SNOVA (seed form, too long)", new Runnable()
-        {
-            public void run()
-            {
-                SnovaParameters p = SnovaParameters.SNOVA_24_5_4_SSK;
+                SnovaParameters p = SnovaParameters.SNOVA_I_S;
                 new SnovaPrivateKeyParameters(p, new byte[p.getPrivateKeyLength() + 1]);
             }
         });
@@ -367,15 +364,11 @@ public class PqcMalformedInputTest
             }
         });
 
-        // A seed-form parameter set's private key is the seed pair, not the expanded central map -
-        // getPrivateKeyLength() has to report the one the constructor will accept.
-        SnovaParameters ssk = SnovaParameters.SNOVA_24_5_4_SSK;
-        SnovaParameters esk = SnovaParameters.SNOVA_24_5_4_ESK;
-        assertEquals("SNOVA seed-form private key length", 48, ssk.getPrivateKeyLength());
-        assertTrue("SNOVA expanded private key is longer than the seed pair",
-            esk.getPrivateKeyLength() > ssk.getPrivateKeyLength());
-        new SnovaPrivateKeyParameters(ssk, new byte[ssk.getPrivateKeyLength()]);
-        new SnovaPrivateKeyParameters(esk, new byte[esk.getPrivateKeyLength()]);
+        // A SNOVA private key is the seed pair and a 48-byte hash of the public key, whatever the
+        // parameter set - getPrivateKeyLength() has to report the one the constructor will accept.
+        SnovaParameters snova = SnovaParameters.SNOVA_I_S;
+        assertEquals("SNOVA private key length", 96, snova.getPrivateKeyLength());
+        new SnovaPrivateKeyParameters(snova, new byte[snova.getPrivateKeyLength()]);
     }
 
     private void expectInvalidLength(String name, Runnable construct)

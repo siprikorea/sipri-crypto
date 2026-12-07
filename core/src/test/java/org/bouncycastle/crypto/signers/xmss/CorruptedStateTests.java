@@ -103,9 +103,7 @@ public class CorruptedStateTests
      * valid codec encoding down that reader instead.
      * </p><p>
      * What this is not is integrity protection - anyone able to rewrite the stored key recomputes
-     * it (github #2414). Note the promoted codec is a second implementation of this: the checks in
-     * <code>org.bouncycastle.pqc.crypto.xmss</code> have their own tests over there, and neither
-     * set reaches the other.
+     * it (github #2414).
      * </p>
      */
     public void testEveryCorruptionOfTheStateBodyIsRefusedByTheChecksum()
@@ -304,9 +302,10 @@ public class CorruptedStateTests
             fail("unknown corruption: " + drop);
         }
 
-        BDS rebuilt = new BDS(state.getTreeHeight(), state.getK(), state.getMaxIndex(), state.getIndex(),
-            state.isUsed(), state.getRoot(), state.getLiveAuthenticationPath(), retain,
-            state.getLiveStack(), state.getLiveTreeHashInstances(), keep);
+        BDS rebuilt = new BDS(!state.isLegacy(), state.getTreeHeight(), state.getK(),
+            state.getMaxIndex(), state.getIndex(), state.isUsed(), state.getRoot(),
+            state.getLiveAuthenticationPath(), retain, state.getLiveStack(),
+            state.getLiveTreeHashInstances(), keep);
 
         return new XMSSPrivateKeyParameters.Builder(params)
             .withPrivateKey(Arrays.concatenate(head, BDSStateCodec.encode(rebuilt, publicSeed))).build();

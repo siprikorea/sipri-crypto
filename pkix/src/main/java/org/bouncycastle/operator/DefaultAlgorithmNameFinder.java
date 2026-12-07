@@ -111,6 +111,8 @@ public class DefaultAlgorithmNameFinder
         addAlgorithm(IANAObjectIdentifiers.id_MLKEM1024_X448_SHA3_256, "MLKEM1024-X448-SHA3-256");
         addAlgorithm(IANAObjectIdentifiers.id_MLKEM1024_ECDH_P521_SHA3_256, "MLKEM1024-ECDH-P521-SHA3-256");
 
+        addAlgorithm(BCObjectIdentifiers.xwing, "X-Wing");
+
         addAlgorithm(NISTObjectIdentifiers.id_slh_dsa_sha2_128s, "SLH-DSA-SHA2-128S");
         addAlgorithm(NISTObjectIdentifiers.id_slh_dsa_sha2_128f, "SLH-DSA-SHA2-128F");
         addAlgorithm(NISTObjectIdentifiers.id_slh_dsa_sha2_192s, "SLH-DSA-SHA2-192S");
@@ -173,6 +175,13 @@ public class DefaultAlgorithmNameFinder
         addAlgorithm(BCObjectIdentifiers.sphincsPlus_shake_256f_r3_simple, "SPHINCS+");
         addAlgorithm(BCObjectIdentifiers.sphincsPlus_haraka_256s_r3_simple, "SPHINCS+");
         addAlgorithm(BCObjectIdentifiers.sphincsPlus_haraka_256f_r3_simple, "SPHINCS+");
+
+        // MAYO, NIST round 3; names as MayoParameters.getName() spells them, which are also the
+        // names the BCPQC provider registers the Signature services under.
+        addAlgorithm(BCObjectIdentifiers.mayo_1_r3, "MAYO-1");
+        addAlgorithm(BCObjectIdentifiers.mayo_2_r3, "MAYO-2");
+        addAlgorithm(BCObjectIdentifiers.mayo_3_r3, "MAYO-3");
+        addAlgorithm(BCObjectIdentifiers.mayo_5_r3, "MAYO-5");
 
         // KEMs, restricted to the standardised assignments. BouncyCastle's own pre-standard arcs
         // for these families - the round-3 Classic McEliece sets under BCObjectIdentifiers, which

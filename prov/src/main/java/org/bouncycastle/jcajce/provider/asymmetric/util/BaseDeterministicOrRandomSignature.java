@@ -21,6 +21,14 @@ import org.bouncycastle.jcajce.util.JcaJceHelper;
 import org.bouncycastle.jcajce.util.SpecUtil;
 import org.bouncycastle.util.Exceptions;
 
+/**
+ * Base class for the ML-DSA and SLH-DSA signature services. An {@code initSign(PrivateKey)}
+ * with no SecureRandom signs in the deterministic form of FIPS 204 / FIPS 205; an
+ * {@code initSign(PrivateKey, SecureRandom)} signs in the "hedged" form, drawing the per-signature
+ * randomness from the SecureRandom given. FIPS 204 sec. 3.4 and FIPS 205 sec. 9.2 make the hedged
+ * form the default and note that it is the one to use where side-channel and fault attacks are a
+ * concern, so pass a SecureRandom unless a deterministic signature is specifically wanted.
+ */
 public abstract class BaseDeterministicOrRandomSignature
     extends SignatureSpi
 {
@@ -32,6 +40,8 @@ public abstract class BaseDeterministicOrRandomSignature
 
     protected AsymmetricKeyParameter keyParams;
     protected boolean isInitState = true;
+    // false from the start of an init until it succeeds; Signature records an init only once it succeeds
+    private boolean initialised;
 
     protected BaseDeterministicOrRandomSignature(String name)
     {
@@ -41,9 +51,11 @@ public abstract class BaseDeterministicOrRandomSignature
     final protected void engineInitVerify(PublicKey publicKey)
         throws InvalidKeyException
     {
+        uninitialise();
         verifyInit(publicKey);
         isInitState = true;
         reInit();
+        initialised = true;
     }
 
     protected abstract void verifyInit(PublicKey publicKey) throws InvalidKeyException;
@@ -52,9 +64,11 @@ public abstract class BaseDeterministicOrRandomSignature
         PrivateKey privateKey)
         throws InvalidKeyException
     {
+        uninitialise();
         signInit(privateKey, null);
         isInitState = true;
         reInit();
+        initialised = true;
     }
 
     final protected void engineInitSign(
@@ -62,18 +76,41 @@ public abstract class BaseDeterministicOrRandomSignature
         SecureRandom random)
         throws InvalidKeyException
     {
+        uninitialise();
         signInit(privateKey, random);
         isInitState = true;
         reInit();
+        initialised = true;
     }
 
     protected abstract void signInit(PrivateKey privateKey, SecureRandom random)
         throws InvalidKeyException;
 
+    // drops the key of the last init before the new one is examined, so a refused init cannot leave either key in use
+    private void uninitialise()
+    {
+        initialised = false;
+        keyParams = null;
+    }
+
+    /**
+     * Refuses an operation when the last init was refused: java.security.Signature records an init only once it has
+     * succeeded, so after a refused one it goes on passing update(), sign() and verify() to this SPI.
+     */
+    protected void checkInitialised()
+        throws SignatureException
+    {
+        if (!initialised)
+        {
+            throw new SignatureException("signature not initialised");
+        }
+    }
+
     final protected void engineUpdate(
         byte b)
         throws SignatureException
     {
+        checkInitialised();
         isInitState = false;
         updateEngine(b);
     }
@@ -86,6 +123,7 @@ public abstract class BaseDeterministicOrRandomSignature
         int len)
         throws SignatureException
     {
+        checkInitialised();
         isInitState = false;
         updateEngine(b, off, len);
     }
